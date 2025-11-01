@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Plateforme de Gestion des Agents Yango</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+
+<body class="bg-gray-100 font-sans p-6">
+  <!-- Login Section -->
+  <div id="login-section" class="max-w-md mx-auto bg-white p-6 rounded-lg shadow-md">
+    <h1 class="text-2xl font-bold mb-4">Connexion Admin</h1>
+    <form id="login-form">
+      <div class="mb-4">
+        <label for="username" class="block text-gray-700">Nom d'utilisateur :</label>
+        <input type="text" id="username" class="w-full p-2 border border-gray-300 rounded" required>
+      </div>
+      <div class="mb-4">
+        <label for="password" class="block text-gray-700">Mot de passe :</label>
+        <input type="password" id="password" class="w-full p-2 border border-gray-300 rounded" required>
+      </div>
+      <button type="submit" class="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600">Se Connecter</button>
+    </form>
+  </div>
+
+  <!-- Main Content (hidden initially) -->
+  <div id="main-content" class="hidden">
+    <h1 class="text-3xl font-bold mb-6">Plateforme de Gestion des Agents Yango</h1>
+    <p class="mb-4">Date actuelle : <span id="current-date"></span></p>
+
+    <button id="create-agent-btn" class="bg-green-500 text-white px-4 py-2 rounded hover:bg-green-600 mb-6">Créer Nouvel
+      Agent</button>
+
+    <h2 class="text-2xl font-bold mb-4">Liste des Agents</h2>
+    <table class="w-full bg-white shadow-md rounded-lg overflow-hidden mb-6">
+      <thead class="bg-gray-200">
+        <tr>
+          <th class="p-3 text-left">ID</th>
+          <th class="p-3 text-left">Nom</th>
+          <th class="p-3 text-left">Téléphone</th>
+          <th class="p-3 text-left">Email</th>
+          <th class="p-3 text-left">Commission Totale</th>
+          <th class="p-3 text-left">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="agents-table-body"></tbody>
+    </table>
+
+    <h2 class="text-2xl font-bold mb-4">Calculs Hebdomadaires</h2>
+    <div class="bg-white p-6 rounded-lg shadow-md">
+      <div class="mb-4">
+        <label for="start-date" class="block text-gray-700">Date de Début :</label>
+        <input type="date" id="start-date" class="w-full p-2 border border-gray-300 rounded" required>
+      </div>
+      <div class="mb-4">
+        <label for="end-date" class="block text-gray-700">Date de Fin :</label>
+        <input type="date" id="end-date" class="w-full p-2 border border-gray-300 rounded" required>
+      </div>
+      <button id="calculate-week" class="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600">Calculer pour la
+        Semaine</button>
+      <div id="week-results" class="mt-6"></div>
+    </div>
+  </div>
+
+  <!-- Modal for Creating Agent -->
+  <div id="create-agent-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden">
+    <div class="bg-white p-6 rounded-lg shadow-md w-96">
+      <h2 class="text-xl font-bold mb-4">Créer Nouvel Agent</h2>
+      <form id="create-agent-form">
+        <div class="mb-4">
+          <label for="agent-name" class="block text-gray-700">Nom :</label>
+          <input type="text" id="agent-name" class="w-full p-2 border border-gray-300 rounded" required>
+        </div>
+        <div class="mb-4">
+          <label for="agent-phone" class="block text-gray-700">Téléphone :</label>
+          <input type="tel" id="agent-phone" class="w-full p-2 border border-gray-300 rounded" required>
+        </div>
+        <div class="mb-4">
+          <label for="agent-email" class="block text-gray-700">Email :</label>
+          <input type="email" id="agent-email" class="w-full p-2 border border-gray-300 rounded" required>
+        </div>
+        <div class="flex justify-end">
+          <button type="button" id="cancel-create"
+            class="bg-gray-500 text-white px-4 py-2 rounded mr-2 hover:bg-gray-600">Annuler</button>
+          <button type="submit" class="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600">Créer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal for Adding Registration -->
+  <div id="add-registration-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden">
+    <div class="bg-white p-6 rounded-lg shadow-md w-96">
+      <h2 class="text-xl font-bold mb-4">Ajouter Enregistrement</h2>
+      <form id="add-driver-form">
+        <input type="hidden" id="current-agent-id">
+        <div class="mb-4">
+          <label for="driver-type" class="block text-gray-700">Type de Véhicule :</label>
+          <select id="driver-type" class="w-full p-2 border border-gray-300 rounded" required>
+            <option value="car">Voiture</option>
+            <option value="moto">Moto</option>
+            <option value="tuktuk">Tuk Tuk</option>
+          </select>
+        </div>
+        <div class="mb-4">
+          <label for="reg-date" class="block text-gray-700">Date d'Enregistrement :</label>
+          <input type="date" id="reg-date" class="w-full p-2 border border-gray-300 rounded" required>
+        </div>
+        <div class="flex justify-end">
+          <button type="button" id="cancel-add"
+            class="bg-gray-500 text-white px-4 py-2 rounded mr-2 hover:bg-gray-600">Annuler</button>
+          <button type="submit" class="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600">Ajouter</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Agent Details Page (hidden section) -->
+  <div id="agent-details-section" class="hidden">
+    <button id="back-to-list" class="bg-gray-500 text-white px-4 py-2 rounded hover:bg-gray-600 mb-6">Retour à la
+      Liste</button>
+    <h2 class="text-2xl font-bold mb-4">Détails de l'Agent : <span id="agent-name-details"></span></h2>
+    <table class="w-full bg-white shadow-md rounded-lg overflow-hidden mb-6">
+      <thead class="bg-gray-200">
+        <tr>
+          <th class="p-3 text-left">ID Chauffeur</th>
+          <th class="p-3 text-left">Type</th>
+          <th class="p-3 text-left">Date Enregistrement</th>
+          <th class="p-3 text-left">Nombre de Courses</th>
+          <th class="p-3 text-left">Commission</th>
+          <th class="p-3 text-left">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="drivers-table-body"></tbody>
+    </table>
+    <button id="add-registration-btn" class="bg-green-500 text-white px-4 py-2 rounded hover:bg-green-600 mb-6">Ajouter
+      Enregistrement</button>
+
+    <h2 class="text-2xl font-bold mb-4">Liste des Paiements</h2>
+    <table class="w-full bg-white shadow-md rounded-lg overflow-hidden">
+      <thead class="bg-gray-200">
+        <tr>
+          <th class="p-3 text-left">Période</th>
+          <th class="p-3 text-left">Montant</th>
+          <th class="p-3 text-left">Date de Paiement</th>
+        </tr>
+      </thead>
+      <tbody id="payments-table-body"></tbody>
+    </table>
+  </div>
+
+  <script>
+    // Hardcoded admin credentials
+    const ADMIN_USERNAME = 'admin';
+    const ADMIN_PASSWORD = 'password';
+
+    // Utility functions
+    function getLocalStorage(key, defaultValue) {
+      const data = localStorage.getItem(key);
+      return data ? JSON.parse(data) : defaultValue;
+    }
+
+    function setLocalStorage(key, value) {
+      localStorage.setItem(key, JSON.stringify(value));
+    }
+
+    // Get ISO week
+    function getISOWeek(date) {
+      const d = new Date(date);
+      d.setHours(0, 0, 0, 0);
+      d.setDate(d.getDate() + 4 - (d.getDay() || 7));
+      const yearStart = new Date(d.getFullYear(), 0, 1);
+      return d.getFullYear() + '-' + Math.ceil((((d - yearStart) / 86400000) + 1) / 7).toString().padStart(2, '0');
+    }
+
+    // Initialize data
+    let agents = getLocalStorage('agents', []);
+    let nextAgentId = getLocalStorage('nextAgentId', 1);
+    let nextDriverId = getLocalStorage('nextDriverId', 1);
+    let currentAgentId = null;
+
+    // Current date
+    const currentDate = new Date();
+    document.getElementById('current-date').textContent = currentDate.toLocaleDateString('fr-FR');
+
+    // Login handling
+    document.getElementById('login-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const username = document.getElementById('username').value;
+      const password = document.getElementById('password').value;
+      if (username === ADMIN_USERNAME && password === ADMIN_PASSWORD) {
+        document.getElementById('login-section').classList.add('hidden');
+        document.getElementById('main-content').classList.remove('hidden');
+        renderAgents();
+      } else {
+        Swal.fire('Erreur', 'Nom d\'utilisateur ou mot de passe incorrect.', 'error');
+      }
+    });
+
+    // Render agents list
+    function renderAgents() {
+      const tbody = document.getElementById('agents-table-body');
+      tbody.innerHTML = '';
+      agents.forEach(agent => {
+        updateAgentTotalCommission(agent);
+        const row = `
+                    <tr>
+                        <td class="p-3">${agent.id}</td>
+                        <td class="p-3">${agent.name}</td>
+                        <td class="p-3">${agent.phone}</td>
+                        <td class="p-3">${agent.email}</td>
+                        <td class="p-3">${agent.totalCommission} F</td>
+                        <td class="p-3">
+                            <button onclick="showAgentDetails(${agent.id})" class="bg-blue-500 text-white px-2 py-1 rounded hover:bg-blue-600">Détails</button>
+                        </td>
+                    </tr>
+                `;
+        tbody.innerHTML += row;
+      });
+      setLocalStorage('agents', agents);
+    }
+
+    // Show agent details
+    function showAgentDetails(agentId) {
+      currentAgentId = agentId;
+      const agent = agents.find(a => a.id === agentId);
+      document.getElementById('agent-name-details').textContent = agent.name;
+      renderDrivers(agent);
+      renderPayments(agent);
+      document.getElementById('main-content').classList.add('hidden');
+      document.getElementById('agent-details-section').classList.remove('hidden');
+    }
+
+    // Render drivers for agent
+    function renderDrivers(agent) {
+      const tbody = document.getElementById('drivers-table-body');
+      tbody.innerHTML = '';
+      agent.drivers.forEach(driver => {
+        const commission = calculateCommission(driver);
+        const row = `
+                    <tr>
+                        <td class="p-3">${driver.id}</td>
+                        <td class="p-3">${driver.type === 'car' ? 'Voiture' : driver.type === 'moto' ? 'Moto' : 'Tuk Tuk'}</td>
+                        <td class="p-3">${new Date(driver.registrationDate).toLocaleDateString('fr-FR')}</td>
+                        <td class="p-3">${driver.courses.length}</td>
+                        <td class="p-3">${commission} F</td>
+                        <td class="p-3">
+                            <button onclick="addCourse(${currentAgentId}, ${driver.id})" class="bg-green-500 text-white px-2 py-1 rounded hover:bg-green-600">Ajouter Course</button>
+                        </td>
+                    </tr>
+                `;
+        tbody.innerHTML += row;
+      });
+    }
+
+    // Render payments for agent
+    function renderPayments(agent) {
+      const tbody = document.getElementById('payments-table-body');
+      tbody.innerHTML = '';
+      (agent.payments || []).forEach(payment => {
+        const row = `
+                    <tr>
+                        <td class="p-3">${payment.week}</td>
+                        <td class="p-3">${payment.amount} F</td>
+                        <td class="p-3">${new Date(payment.paidDate).toLocaleDateString('fr-FR')}</td>
+                    </tr>
+                `;
+        tbody.innerHTML += row;
+      });
+    }
+
+    // Back to list
+    document.getElementById('back-to-list').addEventListener('click', () => {
+      document.getElementById('agent-details-section').classList.add('hidden');
+      document.getElementById('main-content').classList.remove('hidden');
+      renderAgents();
+    });
+
+    // Create agent modal
+    document.getElementById('create-agent-btn').addEventListener('click', () => {
+      document.getElementById('create-agent-modal').classList.remove('hidden');
+    });
+
+    document.getElementById('cancel-create').addEventListener('click', () => {
+      document.getElementById('create-agent-modal').classList.add('hidden');
+    });
+
+    document.getElementById('create-agent-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const name = document.getElementById('agent-name').value;
+      const phone = document.getElementById('agent-phone').value;
+      const email = document.getElementById('agent-email').value;
+
+      Swal.fire({
+        title: 'Confirmer la création ?',
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonText: 'Oui',
+        cancelButtonText: 'Non'
+      }).then((result) => {
+        if (result.isConfirmed) {
+          const agent = {
+            id: nextAgentId++,
+            name,
+            phone,
+            email,
+            drivers: [],
+            payments: [],
+            totalCommission: 0
+          };
+          agents.push(agent);
+          setLocalStorage('nextAgentId', nextAgentId);
+          setLocalStorage('agents', agents);
+          document.getElementById('create-agent-modal').classList.add('hidden');
+          renderAgents();
+          Swal.fire('Succès', 'Agent créé avec succès.', 'success');
+        }
+      });
+    });
+
+    // Add registration modal
+    document.getElementById('add-registration-btn').addEventListener('click', () => {
+      document.getElementById('add-registration-modal').classList.remove('hidden');
+    });
+
+    document.getElementById('cancel-add').addEventListener('click', () => {
+      document.getElementById('add-registration-modal').classList.add('hidden');
+    });
+
+    document.getElementById('add-driver-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const agentId = currentAgentId;
+      const type = document.getElementById('driver-type').value;
+      const regDateInput = document.getElementById('reg-date').value;
+      const regDate = regDateInput ? new Date(regDateInput).toISOString() : new Date().toISOString();
+
+      Swal.fire({
+        title: 'Confirmer l\'ajout ?',
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonText: 'Oui',
+        cancelButtonText: 'Non'
+      }).then((result) => {
+        if (result.isConfirmed) {
+          const agent = agents.find(a => a.id === agentId);
+          const driver = {
+            id: nextDriverId++,
+            type,
+            registrationDate: regDate,
+            courses: []
+          };
+          agent.drivers.push(driver);
+          setLocalStorage('nextDriverId', nextDriverId);
+          setLocalStorage('agents', agents);
+          document.getElementById('add-registration-modal').classList.add('hidden');
+          renderDrivers(agent);
+          renderAgents();
+          Swal.fire('Succès', 'Enregistrement ajouté avec succès.', 'success');
+        }
+      });
+    });
+
+    // Add course
+    function addCourse(agentId, driverId) {
+      Swal.fire({
+        title: 'Confirmer l\'ajout de course ?',
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonText: 'Oui',
+        cancelButtonText: 'Non'
+      }).then((result) => {
+        if (result.isConfirmed) {
+          const agent = agents.find(a => a.id === agentId);
+          const driver = agent.drivers.find(d => d.id === driverId);
+          const courseDate = new Date().toISOString();
+          driver.courses.push(courseDate);
+          setLocalStorage('agents', agents);
+          renderDrivers(agent);
+          renderAgents();
+          Swal.fire('Succès', 'Course ajoutée avec succès.', 'success');
+        }
+      });
+    }
+
+    // Calculate commission
+    function calculateCommission(driver) {
+      let commission = 0;
+      const courseCount = driver.courses.length;
+      const type = driver.type;
+
+      if (courseCount >= 1) {
+        if (type === 'car') {
+          commission += 500; // Enregistrement
+          commission += 500; // Bonus activation
+          commission += 1000; // 1ère course
+        } else {
+          commission += 500;
+        }
+      }
+      if (courseCount >= 5) {
+        commission += (type === 'car' ? 1500 : 1000);
+      }
+      if (courseCount >= 15) {
+        commission += (type === 'car' ? 2000 : 1500);
+      }
+      return commission;
+    }
+
+    // Update total commission
+    function updateAgentTotalCommission(agent) {
+      agent.totalCommission = agent.drivers.reduce((total, driver) => total + calculateCommission(driver), 0);
+    }
+
+    // Calculate for week
+    document.getElementById('calculate-week').addEventListener('click', () => {
+      const startStr = document.getElementById('start-date').value;
+      const endStr = document.getElementById('end-date').value;
+      if (!startStr || !endStr) return;
+
+      const start = new Date(startStr);
+      const end = new Date(endStr);
+      end.setHours(23, 59, 59, 999);
+
+      const diffDays = (end - start) / (1000 * 60 * 60 * 24);
+      if (Math.round(diffDays) !== 6) {
+        Swal.fire('Erreur', 'La période doit être une semaine complète (7 jours).', 'error');
+        return;
+      }
+
+      const periodKey = `${startStr} au ${endStr}`;
+
+      const resultsDiv = document.getElementById('week-results');
+      resultsDiv.innerHTML = '<h3 class="text-xl font-bold mb-4">Résultats pour la Semaine du ' + startStr + ' au ' + endStr + '</h3>';
+
+      agents.forEach(agent => {
+        // Check if already paid for this period
+        const isPaid = (agent.payments || []).some(p => p.week === periodKey);
+
+        // Activations: drivers with first course in period
+        const activations = agent.drivers.filter(driver => {
+          if (driver.courses.length === 0) return false;
+          const firstCourseDate = new Date(driver.courses.sort()[0]); // earliest course
+          return firstCourseDate >= start && firstCourseDate <= end;
+        });
+
+        const totalActivations = activations.length;
+        const byType = {
+          car: activations.filter(d => d.type === 'car').length,
+          moto: activations.filter(d => d.type === 'moto').length,
+          tuktuk: activations.filter(d => d.type === 'tuktuk').length
+        };
+
+        // Activations by day
+        const activationsByDay = {};
+        activations.forEach(act => {
+          const day = new Date(act.courses.sort()[0]).toDateString();
+          activationsByDay[day] = (activationsByDay[day] || 0) + 1;
+        });
+
+        const hasMin2PerDay = Object.values(activationsByDay).every(count => count >= 2);
+        const numDays = Object.keys(activationsByDay).length;
+
+        // Indemnity
+        let indemnity = 0;
+        let note = '';
+        if (!hasMin2PerDay) {
+          note = 'Semaine non validée (min 2 activations/jour non respecté).';
+        } else if (numDays < 6) {
+          note = 'Présence non complète (moins de 6 jours).';
+        } else {
+          if (totalActivations >= 15) {
+            indemnity = 6500;
+          } else if (totalActivations >= 10) {
+            indemnity = 5000;
+          } else {
+            indemnity = 1500;
+          }
+        }
+
+        // Commissions earned in this period
+        let weekCommission = 0;
+        agent.drivers.forEach(driver => {
+          const sortedCourses = driver.courses.slice().sort();
+          sortedCourses.forEach((courseDate, index) => {
+            const courseD = new Date(courseDate);
+            if (courseD >= start && courseD <= end) {
+              const position = index + 1;
+              if (position === 1) {
+                if (driver.type === 'car') {
+                  weekCommission += 500 + 500 + 1000;
+                } else {
+                  weekCommission += 500;
+                }
+              }
+              if (position === 5) {
+                weekCommission += (driver.type === 'car' ? 1500 : 1000);
+              }
+              if (position === 15) {
+                weekCommission += (driver.type === 'car' ? 2000 : 1500);
+              }
+            }
+          });
+        });
+
+        const totalPayment = indemnity + weekCommission;
+
+        let paymentButton = '';
+        if (!isPaid) {
+          paymentButton = `<button onclick="confirmPayment(${agent.id}, '${periodKey}', ${totalPayment})" class="bg-purple-500 text-white px-2 py-1 rounded hover:bg-purple-600">Confirmer Paiement (${totalPayment} F)</button>`;
+        } else {
+          paymentButton = '<span class="text-green-600">Déjà payé</span>';
+        }
+
+        resultsDiv.innerHTML += `
+                    <div class="mb-4 p-4 bg-gray-50 rounded">
+                        <h4 class="font-bold">Agent: ${agent.name}</h4>
+                        <p>Activations Totales: ${totalActivations} (Voitures: ${byType.car}, Motos: ${byType.moto}, Tuk Tuks: ${byType.tuktuk})</p>
+                        <p>Indemnité: ${indemnity} F</p>
+                        <p>Commission Semaine: ${weekCommission} F</p>
+                        <p>Total Sugéré: ${totalPayment} F</p>
+                        <p>Note: ${note}</p>
+                        ${paymentButton}
+                    </div>
+                `;
+      });
+    });
+
+    // Confirm payment
+    function confirmPayment(agentId, periodKey, amount) {
+      Swal.fire({
+        title: 'Confirmer le paiement de ' + amount + ' F pour la période ' + periodKey + ' ?',
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonText: 'Oui',
+        cancelButtonText: 'Non'
+      }).then((result) => {
+        if (result.isConfirmed) {
+          const agent = agents.find(a => a.id === agentId);
+          if (!agent.payments) agent.payments = [];
+          agent.payments.push({
+            week: periodKey,
+            amount: amount,
+            paidDate: new Date().toISOString()
+          });
+          setLocalStorage('agents', agents);
+          Swal.fire('Succès', 'Paiement confirmé.', 'success');
+          // Refresh results
+          document.getElementById('calculate-week').click();
+        }
+      });
+    }
+  </script>
+</body>
+
+</html>
